@@ -1,0 +1,18 @@
+{
+  "title": "After the rain",
+  "ratio": "16:9",
+  "jobs": [
+    {
+      "id": "leaf",
+      "kind": "image",
+      "prompt": "Macro photo of a single water droplet at the tip of a fern in a greenhouse at dusk. Warm backlight, shallow focus."
+    },
+    {
+      "id": "drop",
+      "kind": "video",
+      "start_frame": "@leaf",
+      "duration": 3,
+      "prompt": "Keep the camera still. At two seconds the droplet falls. The tip springs up and settles. Quiet rain on glass, no dialogue."
+    }
+  ]
+}

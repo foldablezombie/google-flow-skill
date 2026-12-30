@@ -1,0 +1,61 @@
+# Google Flow Skill
+
+[English](../README.md) · 한국어 · [简体中文](README.zh-CN.md)
+
+**Google AI Pro나 Ultra를 이미 구독 중이라면, 구독에 포함된 Flow 크레딧으로 별도 영상 생성 API 요금 없이 영상을 만들 수 있습니다.**
+
+Codex의 내장 브라우저에서 [Google Flow 웹](https://flow.google.com/)에 로그인하면 됩니다. Google API 키를 발급할 필요가 없습니다. 한 컷의 비용을 확인하고, 완성된 영상을 내려받아 기존 편집에 이어 붙일 수 있습니다.
+
+| 생성 방식 | 준비할 것 | 비용이 발생하는 곳 |
+| --- | --- | --- |
+| 이 스킬로 Flow 웹 이용 | 해당 기능을 사용할 수 있는 Google 계정 | 화면에 표시된 Flow 크레딧을 사용합니다. 구독에 포함된 잔여분으로 충당할 수 있습니다. |
+| Google Cloud의 Veo 같은 종량제 영상 API 이용 | 개발자 프로젝트, 인증 정보, 결제 설정 | API 사용량에 따라 별도 요금이 발생합니다. |
+
+구독료는 그대로이며 추가 크레딧 구매, 별도 API 호출, 에이전트 이용에는 비용이 들 수 있습니다. 다른 요금제에서도 크레딧이 제공될 수 있습니다. 모델, 길이, 해상도, 결과 수에 따라 달라지는 비용은 생성 직전에 확인하세요. [Google Flow 크레딧 안내](https://support.google.com/flow/answer/16526234?hl=ko) · [Google Cloud 영상 요금](https://cloud.google.com/model-garden/pricing?hl=ko)
+
+## 첫 장면 만들기
+
+> $google-flow로 고사리 잎 끝의 물방울이 떨어지는 3초짜리 영상 한 컷을 기획해 줘. 결과 한 개에 필요한 크레딧을 확인하고, 업로드나 생성 전에 멈춰 줘.
+
+견적을 보고 진행할 컷과 사용할 크레딧 한도를 알려 주세요. 장면별 참조 이미지, 시작·종료 프레임, 원본 영상의 편집 구간을 계획할 수 있습니다. 중단되면 기록과 화면을 대조한 뒤 이어서 작업합니다. 수정할 컷만 다시 만들고, 검토한 영상은 로컬에서 조립하거나 Capsule Cinema에 전달할 수 있습니다.
+
+## 설치와 제거
+
+저장소를 내려받아 압축을 풀고 최상위 폴더에서 실행합니다. Python 3.9 이상이 필요합니다. 미디어 검증과 조립에는 H.264와 AAC를 지원하는 FFmpeg, FFprobe를 준비합니다. 두 파일의 폴더를 `PATH`에 추가하거나 `GOOGLE_FLOW_FFMPEG_DIR`로 지정하세요.
+
+| 운영체제 | 설치 | 제거 |
+| --- | --- | --- |
+| macOS | `Install.command` 또는 `sh google-flow-install.sh` | `Uninstall.command` 또는 `sh google-flow-uninstall.sh` |
+| Windows | `Google Flow install.cmd` | `Google Flow uninstall.cmd` |
+| Linux | `sh google-flow-install.sh` | `sh google-flow-uninstall.sh` |
+
+기본 설치 위치는 `~/.codex/skills/google-flow`입니다. `CODEX_HOME`을 설정했다면 해당 폴더 아래에 설치됩니다. 설치 후 새 Codex 대화에서 `$google-flow`를 호출하세요.
+
+**Capsule Cinema가 설치되어 있으면** 설치 프로그램이 로컬 `SKILL.md`에 연동 안내를 자동으로 추가합니다. 사용자나 프로젝트가 Google Flow를 선택할 때만 작동합니다. 원래 기본 생성 방식과 제공자 등록 정보는 유지됩니다. Capsule Cinema를 나중에 설치하거나 업데이트했다면 설치 프로그램을 다시 실행하세요.
+
+연동 안내 없이 설치하려면 일반 설치 대신 첫 줄을 실행합니다. 두 번째 줄은 상태 확인용입니다. Windows에서는 `python3`를 `py -3 -X utf8`로 바꾸세요.
+
+```sh
+python3 google-flow/scripts/integration.py install --standalone
+python3 google-flow/scripts/integration.py status
+```
+
+`installed`는 스킬 설치 여부이고 `active`는 Capsule Cinema 연동 여부입니다. 제거 프로그램은 연동 안내를 지우고 스킬을 `$CODEX_HOME/skill-backups`에 백업합니다. 프로젝트는 보존됩니다. 연동 구간을 직접 수정했다면 제거가 중단됩니다. 이미 연동했다면 제거한 후 독립 모드로 다시 설치하세요.
+
+## 크레딧을 쓰지 않고 확인하기
+
+```sh
+python3 google-flow/scripts/flow.py -w Flow-demo draft examples/greenhouse.json
+python3 google-flow/scripts/flow.py -w Flow-demo init --limit 0
+python3 google-flow/scripts/flow.py -w Flow-demo status
+```
+
+새 폴더에서 실행하면 잎 이미지 `leaf`가 준비되고 영상 `drop`은 이미지 승인 전까지 대기합니다. 로그인이나 업로드는 없습니다. 다시 확인할 때는 마지막 줄만 실행하세요. 한도는 해당 작업 폴더의 예약에만 적용됩니다. 다른 탭이나 계정 전체의 사용량은 통제하지 않습니다.
+
+macOS의 Codex 내장 브라우저에서 영상 한 컷을 생성하고 내려받아 검증했습니다. 3초, 640×360, 24fps 영상에 3크레딧이 들었습니다. 이 수치는 당시 한 건의 관측값입니다. Windows와 Linux에서의 실제 웹 생성은 아직 확인하지 않았습니다. [검증 기록과 테스트 방법](testing.md)
+
+## 사용 전 확인
+
+온라인 생성에는 로그인, 파일 전송을 지원하는 내장 브라우저와 사용 가능한 Flow 계정이 필요합니다. [Google 약관](https://policies.google.com/terms?hl=ko)과 [Flow 안내](https://support.google.com/flow/answer/16353333?hl=ko)를 지키고 접근 제한이나 보안 확인이 나타나면 중단하세요. 로그인은 직접 하고 허가된 자료만 업로드하세요. 작업 폴더에는 경로, 프롬프트, 프로젝트 식별자와 크레딧 기록이 남으므로 공개하지 마세요.
+
+독립적으로 개발한 비공식 프로젝트입니다. [Apache-2.0 라이선스](../LICENSE) · [Capsule Cinema 연동](../google-flow/references/capsule.md) · [작업 예시](../examples/greenhouse.json)
