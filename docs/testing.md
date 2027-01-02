@@ -16,6 +16,10 @@ The public package contains no recording, account data, request receipt or proje
 
 A separate Safari session on macOS produced a three-second 640 × 360, 24 fps H.264 video with AAC audio using Gemini Omni 1.2 Flash. The UI showed no API key selected before and after the run. This observation preceded the local ledger. The new tests simulate browser outcomes, interrupted downloads, quota rejections and budgeted fallback. No live quota was exhausted. The exact daily video count remains unknown.
 
+## Claude packaging
+
+Build the [upload ZIP](../dist/google-flow-claude.zip) from the repository root with `python3 tools/package_claude.py`. A deterministic archive includes the allowlisted skill files and license. The offline suite checks the archive against a fresh build and exercises both hosts in temporary directories. It checks independent removal, keyless routing, quota fallback, optional shared usage logs and the Chrome preference. A separate offline exercise imported and verified a synthetic clip with no browser access. Claude Code and Claude.ai have not been tested against a signed-in live browser.
+
 ## Reproduce the offline checks
 
 From the repository root, with Python 3.9+, FFmpeg and FFprobe available, run the suite below. On Windows replace `python3` with `py -3 -X utf8`.

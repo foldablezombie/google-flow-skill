@@ -5,7 +5,32 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-BROWSER = 'iab'
+def config_home(target):
+    if target == 'claude':
+        path = os.getenv('CLAUDE_CONFIG_DIR') or Path.home()/'.claude'
+    elif target == 'codex':
+        path = os.getenv('CODEX_HOME') or Path.home()/'.codex'
+    else:
+        raise ValueError('Unknown skill host.')
+    return Path(path).expanduser().resolve()
+
+
+def detect_host():
+    root = Path(__file__).resolve().parents[1]
+    marker = root/'scripts/runtime.txt'
+    if marker.is_file():
+        host = marker.read_text(encoding='utf-8').strip()
+        if host not in ('claude', 'codex'):
+            raise ValueError('Invalid skill runtime.')
+        return host
+    if root.parent.name == 'skills' and (root.parent.parent.name == '.claude'
+            or root.parent.parent == config_home('claude')):
+        return 'claude'
+    return 'codex'
+
+
+HOST = detect_host()
+BROWSER = 'chrome' if HOST == 'claude' else 'iab'
 FLOW_URL = 'https://flow.google.com/'
 
 

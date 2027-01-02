@@ -41,3 +41,4 @@ index.html
 *.wav
 studio-usage.json
 usage-*.html
+!/dist/google-flow-claude.zip

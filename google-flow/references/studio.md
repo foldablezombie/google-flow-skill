@@ -18,7 +18,7 @@ python3 "$F" -w "$W" show "$ID"
 
 ## 화면 확인과 제출
 
-1. `browser.id`로 지정된 브라우저에서 사용자 계정과 사이트를 확인한다. macOS 기본값은 Safari, 그 외에는 Chrome이다. 호스트에 따라 `chrome`, `edge`, `iab`도 명시할 수 있다. Safari에서는 호스트의 앱 제어 기능으로 현재 AI Studio 탭과 접근성 트리를 확인한다. Chrome 등은 호스트의 지원 도구를 쓴다. 다른 대화의 초안이나 결과를 덮어쓰지 않는다. 재개 시에는 원래 대화에서 결과를 찾는다.
+1. `browser.id`로 지정된 브라우저에서 사용자 계정과 사이트를 확인한다. Claude 기본값은 Chrome이다. Codex 기본값은 macOS에서 Safari, 그 외에는 Chrome이다. 호스트에 따라 `chrome`, `edge`, `iab`도 명시할 수 있다. Safari에서는 호스트의 앱 제어 기능으로 현재 AI Studio 탭과 접근성 트리를 확인한다. Chrome 등은 호스트의 지원 도구를 쓴다. 다른 대화의 초안이나 결과를 덮어쓰지 않는다. 재개 시에는 원래 대화에서 결과를 찾는다.
 2. 공식 화면의 Video에서 Gemini Omni 1.2 Flash를 선택한다. `No API key selected` 표시를 확인한다. 키 선택창은 열지 않는다. 지원 기능과 서비스 제한을 지키고, 로그인이나 보안 확인이 필요하면 사용자에게 넘긴다. 브라우저 차단·접근 불가 시 우회하지 않는다.
 3. 승인된 참조와 소스만 `Insert images, videos or files`로 전달한다. 시작·종료 프레임이나 원본 편집이 필요한 경우 해당 슬롯과 Video Task가 맞는지 확인한다. 지원되지 않는 편집을 새 영상 생성으로 바꾸지 않는다. 영상 길이와 해상도, 비율, 모델, 프롬프트, 첨부 썸네일, 계정 및 키 상태를 최신 화면에서 대조한다. `KEY_STATE`는 실제 표시를 읽어 넣는다. 현지화된 문구는 의미가 명백할 때만 `No API key selected`로 정규화한다. 숨겨진 키값이나 인증 정보를 읽거나 전달하지 않는다.
 
@@ -49,6 +49,6 @@ python3 "$F" -w "$W" collect "$ID" "$TICKET" "$FILE" --evidence "$EVIDENCE"
 python3 "$F" usage --profile default --days 30 --html
 ```
 
-현재 기기의 `$CODEX_HOME/google-flow/studio-usage.json`을 집계한다. 기본 위치는 `~/.codex/google-flow`다. 요청 현지 날짜별 시도·성공·확인 중·실패, 모델·요청 길이·해상도, 다운로드한 실제 초, 첫 거절 시각과 그때까지의 관측 성공 수를 보고한다. 잔여 횟수는 표시된 관측 시점에만 유효하다. 성공 수는 공식 상한이 아니다. 다른 기기, 수동 작업, 시간대와 서비스의 초기화 기준에 따라 달라질 수 있다. 숫자를 알아내려고 임의로 영상을 추가 생성하지 않는다.
+기본 기록은 Codex에서 `~/.codex/google-flow/studio-usage.json`, Claude에서 `~/.claude/google-flow/studio-usage.json`이다. `runtime`으로 실제 위치를 확인한다. 두 호스트에서 같은 계정의 기록을 공유하려면 양쪽에 같은 비공개 절대 폴더를 `GOOGLE_FLOW_DATA_DIR`로 지정한다. 개별 기록은 자동 병합되지 않는다. 요청 현지 날짜별 시도·성공·확인 중·실패, 모델·요청 길이·해상도, 다운로드한 실제 초, 첫 거절 시각과 그때까지의 관측 성공 수를 보고한다. 잔여 횟수는 표시된 관측 시점에만 유효하다. 성공 수는 공식 상한이 아니다. 다른 기기, 수동 작업, 시간대와 서비스의 초기화 기준에 따라 달라질 수 있다. 숫자를 알아내려고 임의로 영상을 추가 생성하지 않는다.
 
 기존 큐에서 빠진 과거의 키 미연결 생성본만 `usage-import "$FILE" --at "$WHEN" --browser safari --seconds 3 --resolution 360p --key-state "$KEY_STATE"`로 소급 기록할 수 있다. WHEN은 제출 당시 UTC 오프셋이 있는 시각이다. 일반 import는 사용량과 무관하다. 프롬프트·경로·로그인 정보는 전역 기록에 넣지 않는다. 미디어 중복 확인용 파일 해시가 포함된다. 전역 기록과 생성 보고서는 로컬에 보관한다. 새 기록을 저장하면 기본 30일 보고서가 갱신된다. [Google의 구독과 API 과금 구분](https://aistudio.google.com/docs/google-ai-plans)을 참고한다.

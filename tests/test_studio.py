@@ -23,6 +23,7 @@ class StudioTest(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.parent = Path(tmp.name).resolve()
         self.env = dict(os.environ, CODEX_HOME=str(self.parent/'home'))
+        self.env.pop('GOOGLE_FLOW_DATA_DIR',None)
         self.book = self.parent/'home/google-flow/studio-usage.json'
         self.work = self.parent/'new project'
         self.source = self.parent/'draft.json'

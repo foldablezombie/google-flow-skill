@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Google Flow and keyless AI Studio queue. All commands work offline. Browser actions belong to Codex."""
+"""Google Flow and keyless AI Studio queue. All commands work offline. The host controls the browser."""
 import sys
 sys.dont_write_bytecode = True
 import argparse
@@ -13,7 +13,7 @@ import tempfile
 from pathlib import Path
 import media
 import studio
-from portable import file_lock, utf8_cli
+from portable import file_lock, utf8_cli, BROWSER, HOST
 from plans import check, draft, files, load, validate, file
 
 
@@ -361,6 +361,7 @@ def parse():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('-w','--work',type=Path,default=Path('Flow'),help='프로젝트별 작업 폴더')
     sub=p.add_subparsers(dest='op',required=True)
+    sub.add_parser('runtime',help='Show the skill host, browser preferences and local ledger location')
     a=sub.add_parser('draft',help='프로젝트 JSON → 검토용 plan.json')
     a.add_argument('input',type=Path)
     a.add_argument('--panels',type=Path)
@@ -412,6 +413,10 @@ def main():
     os.umask(0o077)
     work=a.work.expanduser().resolve()
     path=studio.ledger_path()
+    if a.op=='runtime':
+        print(encode(dict(host=HOST,flow_browser=BROWSER,studio_browser=studio.DEFAULT_BROWSER,
+                          studio_ledger=str(path),browser_verified=False)),end='')
+        return
     if a.op in ('usage','usage-import'):
         path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
         with file_lock(path.with_suffix('.lock')):

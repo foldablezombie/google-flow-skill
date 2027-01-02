@@ -5,29 +5,39 @@ description: "Use Google Flow (구글플로우) or Google AI Studio Playground (
 
 # Google Flow
 
+## 실행 환경
+
+- Claude Code와 Claude.ai에서는 [Claude 연결과 수동 작업](references/claude.md)을 먼저 읽는다. Claude Code에서 이 스킬의 경로는 `${CLAUDE_SKILL_DIR}`이다. 연결된 Chrome을 우선한다. 웹이나 파일 접근이 없으면 계획과 수동 전달까지 진행한다.
+- Codex는 Flow에 내장 브라우저를 사용하고, Studio에 macOS Safari 또는 지원되는 Chrome을 사용한다. 호스트가 제공한 브라우저 기능만 사용한다.
+
 ## Capsule Cinema와 함께 사용할 때
 
 사용자 또는 프로젝트가 이 스킬을 선택하고 Capsule Cinema로 AI 장면을 제작하거나 리메이크할 때는 [워크플로우 연동](references/capsule.md)을 읽고 콘티와 검토한 영상을 연결한다. 설치·제거·상태 확인도 해당 문서의 설치 관리 절차를 따른다. Capsule Cinema가 없는 환경에서는 아래 독립 경로를 유지한다.
 
 ## 작업 시작
 
-- 명시적인 Flow 요청과 기존 큐는 Flow 경로를 유지한다. 사용자가 한 서비스를 지정하면 그대로 따른다. Studio 전용은 `init --mode studio`, Studio 우선 후 승인된 Flow 예산으로 전환은 `init --mode auto --limit "$LIMIT"`, Flow 전용은 `init --mode flow`다. 기본 CLI는 호환성을 위해 flow다.
-- **AI Studio** 영상 생성·편집, 일일 사용량 조회, 자동 전환은 [Studio 절차](references/studio.md)를 읽는다. macOS에서는 Safari, 그 외에는 지원되는 Chrome을 우선한다. 기기나 브라우저를 지정한 경우 해당 설정을 사용한다. **유료 API 키를 연결하거나 사용하지 않는다.** 매번 키 미선택을 화면에서 확인한다. 확인 불가 또는 과금 안내 시 제출하지 않는다.
-- **Flow**는 [Flow 절차](references/browser.md)에 따라 호스트 내장 브라우저를 사용한다. Codex에서는 `iab`를 선택한다. 두 경로 모두 로그인 정보와 키를 저장하지 않는다. API로 전환하지 않는다.
+- 기존 큐는 등록한 모드를 유지한다. 사용자가 한 서비스를 지정하면 그대로 따른다. Studio 전용은 `init --mode studio`, Studio 우선 후 승인된 Flow 예산으로 전환은 `init --mode auto --limit "$LIMIT"`, Flow 전용은 `init --mode flow`다. 기본 CLI는 호환성을 위해 flow다.
+- **AI Studio** 영상 생성·편집, 일일 사용량 조회, 자동 전환은 [Studio 절차](references/studio.md)를 읽는다. 기기나 브라우저를 지정한 경우 해당 설정을 사용한다. **유료 API 키를 연결하거나 사용하지 않는다.** 매번 키 미선택을 화면에서 확인한다. 확인 불가 또는 과금 안내 시 제출하지 않는다.
+- **Flow**는 [Flow 절차](references/browser.md)에 따라 호스트에 연결된 브라우저를 사용한다. Codex에서는 `iab`를 선택한다. 두 경로 모두 로그인 정보와 키를 저장하지 않는다. API로 전환하지 않는다.
 - 프로젝트별로 한 작업 폴더를 정하고 이전 큐를 먼저 찾는다. 일반적으로 프로젝트 아래 `Flow`를 사용한다. 대소문자를 구분하지 않는 파일 시스템에서 기존 `flow` 미디어 폴더와 겹치면 별도 이름을 쓴다. 스킬 폴더에서는 결과를 만들지 않는다.
 - 아래 명령은 Windows, macOS, Linux용 Python 3.9 이상을 사용한다. 브라우저는 AI 호스트에서 제어한다. `F`는 이 문서 옆의 실제 스크립트 경로, `W`는 해당 프로젝트의 작업 폴더다. 모든 명령은 로컬에서만 실행된다.
 
+아래에서 G를 먼저 정하고 공통 명령을 실행한다. Claude.ai에서는 업로드된 SKILL.md가 있는 실제 경로로 대체한다.
+
+| 환경 | sh | PowerShell |
+| --- | --- | --- |
+| Claude Code | `G="${CLAUDE_SKILL_DIR}"` | `$G = '${CLAUDE_SKILL_DIR}'` |
+| Codex | `G="${CODEX_HOME:-$HOME/.codex}/skills/google-flow"` | `$G = if ($env:CODEX_HOME) { Join-Path $env:CODEX_HOME 'skills/google-flow' } else { Join-Path $HOME '.codex/skills/google-flow' }` |
+
 ```sh
-F="${CODEX_HOME:-$HOME/.codex}/skills/google-flow/scripts/flow.py"
+F="$G/scripts/flow.py"
 W="$PWD/Flow"
 if [ -f "$W/queue.json" ]; then python3 "$F" -w "$W" status; fi
 ```
 
-Windows PowerShell에서는 아래 경로를 사용하고, 이후 예시의 `python3`는 `py -3 -X utf8` 또는 설치된 Python 3 실행 파일로 바꾼다.
+Windows PowerShell에서는 G를 정한 뒤 아래 경로를 사용하고, 이후 예시의 `python3`는 `py -3 -X utf8` 또는 설치된 Python 3 실행 파일로 바꾼다.
 
 ```powershell
-$CodexDir = if ($env:CODEX_HOME) { $env:CODEX_HOME } else { Join-Path $HOME '.codex' }
-$G = Join-Path $CodexDir 'skills/google-flow'
 $F = Join-Path $G 'scripts/flow.py'
 $W = Join-Path $PWD 'Flow'
 if (Test-Path (Join-Path $W 'queue.json')) { py -3 -X utf8 $F -w $W status }

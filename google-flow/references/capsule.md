@@ -4,12 +4,12 @@
 
 ## 기획에서 생성으로
 
-- Capsule Cinema의 SKILL.md와 제작 규칙을 따른다. 기본 경로에서 콘티까지 준비한 후 생성 단계를 분리한다. 브라우저 작업은 에이전트가 [Flow 내장 브라우저](browser.md) 또는 [AI Studio](studio.md)에서 실행한다. 등록된 API 모델처럼 run_video.py를 끝까지 돌리거나 remake_reference.py run을 중복 실행하지 않는다.
+- Capsule Cinema의 SKILL.md와 제작 규칙을 따른다. 기본 경로에서 콘티까지 준비한 후 생성 단계를 분리한다. 브라우저 작업은 에이전트가 [Flow 브라우저](browser.md) 또는 [AI Studio](studio.md)에서 실행한다. 등록된 API 모델처럼 run_video.py를 끝까지 돌리거나 remake_reference.py run을 중복 실행하지 않는다.
 - 현재 Capsule Cinema 런타임 루트에서 작업한다. RUN은 output 아래 실제 실행 폴더의 절대 경로다. 새 실행에서는 기존 결과를 덮어쓰지 않는다. 이전 프로젝트 작업 폴더에 Flow 큐가 이미 있으면 중복 생성 전에 그 기록부터 확인한다.
 - SKILL.md 설치 위치가 표준 경로와 다르면 G에 실제 경로를 지정한다. 아래 두 prepare 명령 중 하나만 적용한다.
 
 ```sh
-G="${CODEX_HOME:-$HOME/.codex}/skills/google-flow"
+# G는 SKILL.md의 실행 환경에서 정한 실제 스킬 폴더다.
 F="$G/scripts/flow.py"
 B="$G/scripts/capsule_bridge.py"
 W="$RUN/work/google-flow"
@@ -73,4 +73,4 @@ python3.12 scripts/remake_reference.py assemble "$PKG" --results "$FILE" --out "
 
 ## 설치 관리
 
-`python3 "$G/scripts/integration.py" status`로 active를 확인한다. 설치·재연결 요청은 install, 제거 요청은 uninstall을 사용한다. 설치 패키지의 같은 명령을 사용해도 된다. 기본 복사 설치 또는 Capsule Cinema를 나중에 설치한 경우에도 이 문서를 따라 함께 사용할 수 있다. Capsule Cinema의 연결 안내를 다시 등록하려면 install을 실행한다. 표준 경로의 스킬을 직접 지우면 안내가 비활성화되지만 문서의 표시 구간까지 제거하려면 패키지의 uninstall을 사용한다. 이전 버전 백업과 프로젝트의 작업 내역은 보존한다.
+`python3 "$G/scripts/integration.py" status`로 active를 확인한다. 설치·재연결 요청은 install, 제거 요청은 uninstall을 사용한다. 저장소에서 Claude Code를 관리할 때는 각 명령에 `--target claude`를 붙인다. Claude.ai에서는 로컬 연동을 설치하지 않는다. 설치 패키지의 같은 명령을 사용해도 된다. 기본 복사 설치 또는 Capsule Cinema를 나중에 설치한 경우에도 이 문서를 따라 함께 사용할 수 있다. Capsule Cinema의 연결 안내를 다시 등록하려면 install을 실행한다. 표준 경로의 스킬을 직접 지우면 안내가 비활성화되지만 문서의 표시 구간까지 제거하려면 패키지의 uninstall을 사용한다. 이전 버전 백업과 프로젝트의 작업 내역은 보존한다.

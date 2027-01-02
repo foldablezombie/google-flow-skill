@@ -8,6 +8,7 @@ import tempfile
 from fractions import Fraction
 from pathlib import Path
 from plans import check, number
+from portable import HOST, config_home
 
 
 def digest(p):
@@ -20,7 +21,7 @@ def digest(p):
 
 def executable(tool):
     home=Path.home()
-    env=Path(os.getenv('CODEX_HOME') or home/'.codex')/'skills/capsule-cinema/.venv'
+    env=config_home(HOST)/'skills/capsule-cinema/.venv'
     binary=tool+'.exe' if os.name=='nt' else tool
     paths=[env/'Scripts',env/'bin',home/'.local/share/rea-video/media']
     if os.getenv('GOOGLE_FLOW_FFMPEG_DIR'):

@@ -8,7 +8,7 @@ import secrets
 import sys
 
 from plans import check, load
-from portable import BROWSER, FLOW_URL
+from portable import BROWSER, FLOW_URL, HOST, config_home
 
 MODEL = 'gemini-omni-1.2-flash'
 URL = 'https://aistudio.google.com/prompts/new_chat?model=' + MODEL
@@ -16,7 +16,7 @@ BROWSERS = ('safari', 'chrome', 'edge', 'iab')
 NO_KEY = 'No API key selected'
 PENDING = ('reserved', 'submitted', 'generated')
 SUCCESS = ('generated', 'collected')
-DEFAULT_BROWSER = 'safari' if sys.platform == 'darwin' else 'chrome'
+DEFAULT_BROWSER = 'safari' if HOST == 'codex' and sys.platform == 'darwin' else 'chrome'
 
 
 def clock():
@@ -30,8 +30,10 @@ def stamp(s):
 
 
 def ledger_path():
-    home = Path(os.environ.get('CODEX_HOME') or Path.home()/'.codex').expanduser()
-    return home.resolve()/'google-flow'/'studio-usage.json'
+    directory = Path(os.getenv('GOOGLE_FLOW_DATA_DIR') or config_home(HOST)/'google-flow').expanduser()
+    if not directory.is_absolute():
+        raise ValueError('GOOGLE_FLOW_DATA_DIR requires an absolute path.')
+    return directory.resolve()/'studio-usage.json'
 
 
 def profile(s):
