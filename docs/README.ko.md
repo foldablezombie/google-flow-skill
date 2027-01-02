@@ -13,6 +13,14 @@ Codex의 내장 브라우저에서 [Google Flow 웹](https://flow.google.com/)�
 
 구독료는 그대로이며 추가 크레딧 구매, 별도 API 호출, 에이전트 이용에는 비용이 들 수 있습니다. 다른 요금제에서도 크레딧이 제공될 수 있습니다. 모델, 길이, 해상도, 결과 수에 따라 달라지는 비용은 생성 직전에 확인하세요. [Google Flow 크레딧 안내](https://support.google.com/flow/answer/16526234?hl=ko) · [Google Cloud 영상 요금](https://cloud.google.com/model-garden/pricing?hl=ko)
 
+## 유료 API 키 없이 AI Studio 사용하기
+
+> $google-flow로 AI Studio에서 유료 키 없이 영상 한 컷을 만들고 최근 30일 사용량을 보여 줘. 키를 요구하면 멈춰 줘.
+
+새 계획을 등록할 때 Studio 전용은 `init --mode studio`를 사용합니다. 일일 한도 도달 후 Flow에 최대 5크레딧을 쓰도록 승인했다면 `init --mode auto --limit 5`를 사용합니다. 기존 Flow 큐는 그대로 유지됩니다. macOS Safari에서 키를 연결하지 않고 영상 한 컷을 만들었습니다. 다른 환경은 추가 확인이 필요합니다. 에이전트가 실제 화면의 키 상태를 확인하며 유료 키가 연결돼 있거나 상태가 불분명하면 멈춥니다. 로컬 Python은 요청을 전송하지 않습니다.
+
+`python3 google-flow/scripts/flow.py usage --days 30 --html`로 일별 보고서 경로를 확인합니다. 같은 기기의 프로젝트 기록이 `$CODEX_HOME/google-flow/studio-usage.json`에 계정 별칭과 제출 현지 날짜에 따라 저장됩니다. 개인 기록은 공개하지 마세요. 한도에 도달했을 때까지의 성공 수와 공식 일일 한도는 다를 수 있습니다. [Studio 사용 절차](../google-flow/references/studio.md) · [구독 안내](https://aistudio.google.com/docs/google-ai-plans)
+
 ## 첫 장면 만들기
 
 > $google-flow로 고사리 잎 끝의 물방울이 떨어지는 3초짜리 영상 한 컷을 기획해 줘. 결과 한 개에 필요한 크레딧을 확인하고, 업로드나 생성 전에 멈춰 줘.

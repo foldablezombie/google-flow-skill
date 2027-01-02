@@ -39,3 +39,5 @@ index.html
 *.webp
 *.mp3
 *.wav
+studio-usage.json
+usage-*.html

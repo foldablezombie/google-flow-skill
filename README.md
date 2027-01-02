@@ -13,6 +13,14 @@ This Codex skill uses [Google Flow on the web](https://flow.google.com/) in the 
 
 Your subscription still costs money. Extra credit purchases and any separate agent or API usage can cost more. Other accounts may also have Flow credits. Check the live quote for the selected model, length, resolution and number of outputs. [Flow credit guide](https://support.google.com/flow/answer/16526234?hl=en) · [Google Cloud video pricing](https://cloud.google.com/model-garden/pricing)
 
+## Generate video in AI Studio without a paid key
+
+> Use $google-flow to make a three-second clip in AI Studio without a paid key. Show my last 30 days of recorded usage. Stop if Studio requires a key.
+
+Choose **studio** for [Playground](https://aistudio.google.com/prompts/new_chat) video only, or **auto** to start with Studio and allow Flow within an approved credit budget after a confirmed daily quota rejection. Existing Flow queues keep their original route. The agent checks the visible key status before every submission. It must stop if the status is unclear or a paid key is active. The Python tools never connect a key or submit a request. Safari on macOS was used for one successful keyless run. Other browser and OS combinations still need live verification.
+
+After drafting a new plan, run `init --mode studio` or `init --mode auto --limit 5` if you authorize up to five Flow credits. See the [Studio guide](google-flow/references/studio.md) for the full sequence. Use `python3 google-flow/scripts/flow.py usage --days 30 --html` to print the report path. The local log at `$CODEX_HOME/google-flow/studio-usage.json` groups observations by profile and local submission day across projects. Keep it private. Success counts and quota rejections help estimate usage. They cannot establish a guaranteed daily allowance. [Google AI Studio plan details](https://aistudio.google.com/docs/google-ai-plans)
+
 ## Try one shot
 
 > Use $google-flow to plan a three-second close-up of a droplet falling from a fern. Check the cost for one result. Stop before uploading or generating.
@@ -58,7 +66,7 @@ Expect `leaf` to be ready and `drop` to be blocked until the image is accepted. 
 
 ## Browser access and privacy
 
-Online generation requires a supported account and an agent with a working in-app browser and file transfer. Codex's `iab` is the tested browser. Python alone handles local work. Features vary by host, region and account. Use the workflow only where permitted by the applicable terms and access controls. Stop at login or security challenges, rate limits and restrictions. [Google terms](https://policies.google.com/terms) · [Flow help](https://support.google.com/flow/answer/16353333?hl=en)
+Online generation requires a supported account, a compatible agent-controlled browser and file transfer. Codex's `iab` is the tested Flow browser. Python alone handles local work. Features vary by host, region and account. Use the workflow only where permitted by the applicable terms and access controls. Stop at login or security challenges, rate limits and restrictions. [Google terms](https://policies.google.com/terms) · [Flow help](https://support.google.com/flow/answer/16353333?hl=en)
 
 Sign in directly in the browser. Keep account credentials out of prompts. Only upload authorized material. Keep project folders private. Plans and queues may contain paths, prompts, project identifiers, receipts and credit history. Never attach raw queues, private media or session data to public issues.
 

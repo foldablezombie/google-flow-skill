@@ -12,6 +12,10 @@ One macOS session in the original development workflow used the Codex in-app bro
 
 The public package contains no recording, account data, request receipt or project URL. This run covered one shot. Browser sign-in and downloads on Windows and Linux, other hosts, multi-shot generation and source-video editing still need live verification.
 
+## AI Studio Playground
+
+A separate Safari session on macOS produced a three-second 640 × 360, 24 fps H.264 video with AAC audio using Gemini Omni 1.2 Flash. The UI showed no API key selected before and after the run. This observation preceded the local ledger. The new tests simulate browser outcomes, interrupted downloads, quota rejections and budgeted fallback. No live quota was exhausted. The exact daily video count remains unknown.
+
 ## Reproduce the offline checks
 
 From the repository root, with Python 3.9+, FFmpeg and FFprobe available, run the suite below. On Windows replace `python3` with `py -3 -X utf8`.

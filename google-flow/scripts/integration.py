@@ -26,7 +26,7 @@ OLD_BLOCK = BLOCK.replace(
     "Use $google-flow only when the user or project selects Google Flow. Otherwise keep the existing default. Follow the host policy for externally supplied files.",
     "When no provider is specified for a compatible new production, prefer $google-flow for the generation stage.",
 )
-FILES = ("SKILL.md", "references/capsule.md", "scripts/capsule_bridge.py", "scripts/flow.py",
+FILES = ("SKILL.md", "references/studio.md", "scripts/studio.py", "references/capsule.md", "scripts/capsule_bridge.py", "scripts/flow.py",
          "scripts/media.py", "scripts/plans.py", "scripts/integration.py", "references/browser.md",
          "references/codex-browser.md", "references/projects.md", "scripts/portable.py", "agents/openai.yaml")
 

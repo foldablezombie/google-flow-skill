@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Project-local Google Flow queue. All commands work offline. Browser actions belong to Codex."""
+"""Google Flow and keyless AI Studio queue. All commands work offline. Browser actions belong to Codex."""
 import sys
 sys.dont_write_bytecode = True
 import argparse
@@ -12,7 +12,8 @@ import shutil
 import tempfile
 from pathlib import Path
 import media
-from portable import file_lock, utf8_cli, BROWSER, FLOW_URL
+import studio
+from portable import file_lock, utf8_cli
 from plans import check, draft, files, load, validate, file
 
 
@@ -55,15 +56,25 @@ def balance(data):
     return dict(limit=data['limit'],confirmed=spent,reserved=held,available=data['limit']-spent-held)
 
 
-def summary(data):
+def summary(data, book=None):
     jobs=context(data)
     latest=next((str(Path(e['folder'])/'review.mp4') for e in reversed(data['history']) if e['op']=='render'),None)
-    return dict(title=data['title'],project=data.get('project'),credits=balance(data),last_render=latest,
-                next=None if any(j['state'] in ('reserved','submitted') for j in jobs.values()) else next(
+    result = dict(title=data['title'],project=data.get('project'),credits=balance(data),last_render=latest,
+                next=None if any(j['state'] in studio.PENDING for j in jobs.values()) else next(
                     (k for k,j in jobs.items() if ready(j,jobs)),None),
                 jobs={k:{'state':('blocked' if j['state']=='ready' and not ready(j,jobs) else j['state']),
-                         **{f:j[f] for f in ('ticket','receipt','output','hold') if f in j}}
+                         **{f:j[f] for f in ('ticket','receipt','output','hold','provider') if f in j}}
                       for k,j in jobs.items()})
+
+
+    if 'studio' in data:
+        if book is None:
+            book = studio.read_book(studio.ledger_path())
+        result.update(mode=data['mode'], studio=data['studio'],
+                      project_usage=studio.stats(data.get('studio_usage',{}).values()))
+        if result['next']:
+            result['next_route'] = studio.route(data, jobs[result['next']], book, result['credits']['available'])
+    return result
 
 
 def estimate(data, prices):
@@ -80,11 +91,14 @@ def estimate(data, prices):
                 over_limit=True if known>remaining else (None if missing else False))
 
 
-def dashboard(work,data):
+def dashboard(work,data,book=None):
     esc=lambda s:html.escape(str(s),quote=True)
-    s=summary(data)
+    s=summary(data,book)
     b=s['credits']
     cards=[]
+    if 'studio' in data:
+        counts=s['project_usage']
+        cards.append(f"<p>AI Studio · 프로젝트 누적 {counts['successes']}건 성공 · {counts['seconds']}초 저장 · 한도 도달 {counts['quota_hits']}회</p>")
     if s['last_render']:
         last=Path(s['last_render'])
         cards.append('<p>최근 조립본　'+'　'.join(
@@ -111,7 +125,7 @@ article{{background:white;border:1px solid #d9e2dd;border-radius:16px;padding:22
 h2{{font-size:18px;margin:0}}pre{{font:inherit;white-space:pre-wrap;overflow-wrap:anywhere}}
 small,a{{color:#236962}}button,span{{border:none;border-radius:9px;background:#d6f1e9;padding:8px 12px}}
 span{{float:right}}button{{cursor:pointer;background:#185647;color:white}}</style>
-<h1>{esc(s['title'])}</h1><b>한도 {b['limit']}　확인된 사용량 {b['confirmed']}　보류 {b['reserved']}　남은 예산 {b['available']}</b>
+<h1>{esc(s['title'])}</h1><b>Flow 크레딧 한도 {b['limit']}　확인된 사용량 {b['confirmed']}　보류 {b['reserved']}　남은 예산 {b['available']}</b>
 <p>로컬 검토용 · 복사만으로 생성되지 않습니다. 변경 후 새로고침하세요.</p>
 {''.join(cards)}<script>async function copyText(btn){{
 const p=btn.previousElementSibling;try{{await navigator.clipboard.writeText(p.textContent);btn.textContent='복사 완료'}}
@@ -122,7 +136,7 @@ def verify(path, sha):
     check(media.digest(path)==sha, '파일이 변경됐습니다. 원본을 확인하세요: '+str(path))
 
 
-def prepare(work,data,j):
+def prepare(work,data,j,route):
     jobs=context(data)
     def resolve(p):
         if p.startswith('@'):
@@ -134,7 +148,7 @@ def prepare(work,data,j):
         verify(p,data['inputs'][p])
         return p
     spec={k:j[k] for k in ('id','kind','prompt','ratio','duration','generate','model','start','end') if k in j}
-    spec['browser']={'id':BROWSER, 'url':FLOW_URL, 'project':data.get('project')}
+    spec.update(route)
     spec['refs']=[resolve(p) for p in j['refs']]
     for k in ('start_frame','end_frame','source'):
         if j.get(k):
@@ -176,7 +190,7 @@ def receive(work,data,j,a):
     return dict(output=j['output'],sha256=sha,media=info)
 
 
-def command(a,work):
+def command(a,work,book):
     state=work/'queue.json'
     plan=work/'plan.json'
     op=a.op
@@ -191,6 +205,8 @@ def command(a,work):
         check(a.limit>=0,'음수 예산 불가')
         raw=load(plan)
         d=dict(title=raw['title'],base=raw.get('base'),jobs=[],limit=a.limit,history=[])
+        if a.mode != 'flow':
+            d.update(mode=a.mode,studio=dict(profile=studio.profile(a.profile),browser=a.studio_browser))
         for job in raw['jobs']:
             allowed={'id','kind','prompt','model','generate','ratio','duration','refs','source','start_frame',
                      'end_frame','start','end','offset','review_reference'}
@@ -205,17 +221,20 @@ def command(a,work):
         d['plan_hash']=media.digest(plan)
         d['history'].append(dict(op=op,at=now(),limit=a.limit))
         atomic(state,encode(d))
-        atomic(work/'index.html',dashboard(work,d))
-        return summary(d)
+        atomic(work/'index.html',dashboard(work,d,book))
+        return summary(d,book)
     check(state.is_file(), '먼저 draft, init으로 계획을 등록하세요.')
     d=load(state)
     jobs=context(d)
+    if 'studio' in d:
+        check(book is not None, 'Studio 기록 잠금이 필요합니다.')
+        studio.merge(book,d)
     if op=='estimate':
         return estimate(d,load(a.prices))
     if op=='status':
-        return {**summary(d),'plan_changed':not plan.exists() or media.digest(plan)!=d['plan_hash']}
+        return {**summary(d,book),'plan_changed':not plan.exists() or media.digest(plan)!=d['plan_hash']}
     if op=='report':
-        atomic(work/'index.html',dashboard(work,d))
+        atomic(work/'index.html',dashboard(work,d,book))
         return str(work/'index.html')
     event=dict(op=op,at=now())
     response=None
@@ -243,43 +262,61 @@ def command(a,work):
         check(a.id in jobs,'작업 ID를 확인하세요.')
         j=jobs[a.id]
         event.update(id=a.id)
-        if op in ('show','reserve'):
+        if op in ('show','reserve','studio-reserve'):
             check(ready(j,jobs),'이미 처리했거나 선행 작업 대기 중입니다.')
-            spec=prepare(work,d,j)
+            route=studio.route(d,j,book,balance(d)['available'])
+            if route['provider']=='wait':
+                check(op=='show', '진행 보류: '+route['reason'])
+                return route
+            spec=prepare(work,d,j,route)
             response=spec
-            if op=='reserve':
+            if op!='show':
+                provider='studio' if op=='studio-reserve' else 'flow'
+                check(route['provider']==provider,'허용된 생성 경로: '+route['provider'])
                 check(media.digest(plan)==d['plan_hash'],'init 후 계획이 바뀌었습니다. 큐를 확인하세요.')
+                check(not any(r['state'] in studio.PENDING for r in jobs.values()),'미확인 요청을 먼저 복구하세요.')
+                ticket=secrets.token_hex(10)
+                event.update(provider=provider)
+            if op=='studio-reserve':
+                response=studio.reserve(d,j,spec,a,ticket)
+                event.update(response)
+            elif op=='reserve':
                 check(a.project.strip() and a.project==d.get('project',a.project),'Flow 프로젝트 불일치')
-                check(not any(r['state'] in ('reserved','submitted') for r in jobs.values()),'미확인 요청을 먼저 복구하세요.')
                 check(a.quote>=0 and a.quote<=min(a.balance,balance(d)['available']), '표시 잔액 또는 예산 초과')
                 d['project']=a.project
                 spec['browser']['project']=a.project
-                ticket=secrets.token_hex(10)
-                j.update(ticket=ticket,hold=a.quote,state='reserved')
+                j.update(ticket=ticket,hold=a.quote,state='reserved',provider='flow')
                 event.update(ticket=ticket,quote=a.quote,balance=a.balance,project=a.project,spec=spec)
                 response=dict(ticket=ticket,spec=spec)
-        elif op in ('submitted','collect','failed','settle'):
+        elif op in ('submitted','generated','collect','failed','settle'):
             check(a.ticket and a.ticket==j.get('ticket'),'요청 번호 불일치')
             event.update(ticket=a.ticket)
-            if op=='settle':
-                check(j['state'] in ('review','accepted') and 'hold' in j, '정산할 보류액이 없습니다.')
+            if j.get('provider')=='studio':
+                response=studio.result(d,j,a,event,lambda:receive(work,d,j,a))
             else:
-                check(j['state'] in ('reserved','submitted'),'이미 처리한 요청입니다.')
-            if op=='submitted':
-                check(j['state']=='reserved' and a.receipt.strip(),'제출 확인 정보가 필요합니다.')
-                j.update(state='submitted',receipt=a.receipt)
-                event.update(receipt=a.receipt)
-            else:
-                check(a.evidence.strip(),'확인 근거가 필요합니다.')
-                event.update(evidence=a.evidence)
-                if op=='collect':
-                    event.update(receive(work,d,j,a))
+                check(op!='generated' and not getattr(a,'outcome',None) and getattr(a,'remaining',None) is None
+                      and not getattr(a,'reset_at',None),'Studio 전용 옵션입니다.')
                 if op=='failed':
-                    j['state']='failed'
-                if a.charged is not None:
-                    check(a.charged>=0,'차감량 오류')
-                    event.update(charged=a.charged,quoted=j.pop('hold'))
-                response=event
+                    check(a.charged is not None,'Flow 실패 시 확인된 --charged가 필요합니다.')
+                if op=='settle':
+                    check(j['state'] in ('review','accepted') and 'hold' in j, '정산할 보류액이 없습니다.')
+                else:
+                    check(j['state'] in studio.PENDING,'이미 처리한 요청입니다.')
+                if op=='submitted':
+                    check(j['state']=='reserved' and a.receipt.strip(),'제출 확인 정보가 필요합니다.')
+                    j.update(state='submitted',receipt=a.receipt)
+                    event.update(receipt=a.receipt)
+                else:
+                    check(a.evidence.strip(),'확인 근거가 필요합니다.')
+                    event.update(evidence=a.evidence)
+                    if op=='collect':
+                        event.update(receive(work,d,j,a))
+                    if op=='failed':
+                        j['state']='failed'
+                    if a.charged is not None:
+                        check(a.charged>=0,'차감량 오류')
+                        event.update(charged=a.charged,quoted=j.pop('hold'))
+                    response=event
         elif op=='import':
             check(j['state']=='ready','기존 결과 또는 제출 이력이 있습니다.')
             event.update(receive(work,d,j,a))
@@ -295,11 +332,12 @@ def command(a,work):
             for k,r in jobs.items():
                 if deps(r)&affected and r['state']!='ready':
                     affected.add(k)
+            check(not any(jobs[k]['state'] in studio.PENDING for k in affected),'연결된 요청을 먼저 복구하세요.')
             check(not any('hold' in jobs[k] for k in affected),'차감 여부를 먼저 확인하세요.')
             check(len(affected)==1 or a.cascade,'연결 작업도 다시 검토해야 합니다: '+','.join(sorted(affected)))
             event.update(reason=a.reason,previous=[jobs[k].copy() for k in sorted(affected)])
             for k in affected:
-                for field in ('ticket','receipt','output','sha256','media'):
+                for field in ('ticket','receipt','output','sha256','media','provider','usage_id'):
                     jobs[k].pop(field,None)
                 jobs[k]['state']='ready'
             if a.prompt is not None:
@@ -307,11 +345,16 @@ def command(a,work):
                 j['prompt']=a.prompt
     if op!='show':
         d['history'].append(event)
-    if op in ('collect','failed','settle'):
+    if 'studio' in d:
+        studio.merge(book,d)
+    if op in ('collect','generated','failed','settle'):
         response={**event,'credits':balance(d)}
+        if event.get('provider')=='studio':
+            response['today']=studio.usage(book,d['studio']['profile'],1)['daily'][0]
+            response['next_route']=summary(d,book).get('next_route')
     atomic(state,encode(d))
-    atomic(work/'index.html',dashboard(work,d))
-    return response or summary(d)
+    atomic(work/'index.html',dashboard(work,d,book))
+    return response or summary(d,book)
 
 
 def parse():
@@ -324,27 +367,35 @@ def parse():
     a.add_argument('--direction',default='')
     a.add_argument('--base',type=Path)
     a.add_argument('--ref-map',type=Path)
-    sub.add_parser('init',help='검토한 계획 등록').add_argument('--limit',type=int,default=0)
+    init=sub.add_parser('init',help='검토한 계획 등록')
+    init.add_argument('--limit',type=int,default=0)
+    studio.cli(sub,init)
     for op in ('status','report','render'):
         sub.add_parser(op)
     sub.add_parser('estimate',help='작업별 견적 합산').add_argument('prices',type=Path)
     a=sub.add_parser('budget')
     a.add_argument('--limit',type=int,required=True)
     a.add_argument('--reason',required=True)
-    for op in ('show','reserve','submitted','collect','failed','settle','import','accept','redo'):
+    for op in ('show','reserve','submitted','generated','collect','failed','settle','import','accept','redo'):
         a=sub.add_parser(op)
         a.add_argument('id')
         if op=='reserve':
             for k in ('quote','balance'):
                 a.add_argument('--'+k,type=int,required=True)
             a.add_argument('--project',required=True)
-        if op in ('submitted','collect','failed','settle'):
+        if op in ('submitted','generated','collect','failed','settle'):
             a.add_argument('ticket')
         if op=='submitted':
             a.add_argument('--receipt',required=True)
         if op in ('collect','settle','failed'):
-            a.add_argument('--charged',type=int,required=op!='collect')
+            a.add_argument('--charged',type=int,required=op=='settle')
+        if op in ('collect','settle','failed','generated'):
             a.add_argument('--evidence',required=True)
+        if op in ('generated','collect','failed'):
+            a.add_argument('--remaining',type=int)
+            a.add_argument('--reset-at')
+        if op=='failed':
+            a.add_argument('--outcome',choices=['failed','quota','cancelled','key-required'])
         if op in ('import','collect'):
             a.add_argument('path',type=Path)
         if op=='accept':
@@ -360,11 +411,44 @@ def main():
     a=parse()
     os.umask(0o077)
     work=a.work.expanduser().resolve()
+    path=studio.ledger_path()
+    if a.op in ('usage','usage-import'):
+        path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+        with file_lock(path.with_suffix('.lock')):
+            book=studio.read_book(path)
+            if a.op=='usage-import':
+                studio.verify_settings(a)
+                studio.historical(book,a,media.inspect(a.path),media.digest(a.path))
+                atomic(path,encode(book))
+            result=studio.usage(book,a.profile,getattr(a,'days',30))
+            if a.op=='usage-import' or getattr(a,'html',False):
+                target=path.parent/('usage-'+a.profile+'.html')
+                atomic(target,studio.report(result))
+                result['report']=str(target)
+        print(encode(result),end='')
+        return
     if a.op=='draft':
         work.mkdir(parents=True,exist_ok=True)
     check(work.is_dir(),'작업 폴더가 없습니다.')
     with file_lock(work/'.lock'):
-        print(encode(command(a,work)),end='')
+        state=work/'queue.json'
+        use_book=(a.op=='init' and a.mode!='flow') or (
+            state.is_file() and 'studio' in load(state))
+        if use_book:
+            path.parent.mkdir(mode=0o700,parents=True,exist_ok=True)
+            with file_lock(path.with_suffix('.lock')):
+                book=studio.read_book(path)
+                before=encode(book)
+                result=command(a,work,book)
+                after=encode(book)
+                if before!=after:
+                    atomic(path,after)
+                    alias=load(state)['studio']['profile']
+                    target=path.parent/('usage-'+studio.profile(alias)+'.html')
+                    atomic(target,studio.report(studio.usage(book,alias,30)))
+        else:
+            result=command(a,work,None)
+        print(encode(result),end='')
 
 
 if __name__=='__main__':

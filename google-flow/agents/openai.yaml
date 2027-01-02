@@ -1,4 +1,4 @@
 interface:
   display_name: "Google Flow"
-  short_description: "Make videos with Flow credits in the in-app browser"
-  default_prompt: "Use $google-flow to plan my scenes and show the Flow credit estimate before generating anything."
+  short_description: "Make Flow and keyless AI Studio videos, track daily usage"
+  default_prompt: "Use $google-flow to check my daily AI Studio usage and plan a video without using a paid API key."

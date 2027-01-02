@@ -13,6 +13,14 @@
 
 订阅费仍需支付。额外购买点数、单独调用 API 或使用智能体可能产生费用。其他套餐也可能提供点数。请在生成前核对模型、时长、分辨率和输出数量对应的实际报价。[Flow 点数说明](https://support.google.com/flow/answer/16526234?hl=zh-Hans) · [Google Cloud 视频定价](https://cloud.google.com/model-garden/pricing?hl=zh-CN)
 
+## 在 AI Studio 中生成视频，无需付费 API 密钥
+
+> 用 $google-flow 在 AI Studio 中生成一个 3 秒的镜头，查看最近 30 天的用量。如果需要付费密钥，请停止。
+
+新计划使用 `init --mode studio` 可限定只用 Studio。如果允许在明确达到每日上限后使用最多 5 个 Flow 点数，可选择 `init --mode auto --limit 5`。已有 Flow 队列保持原有流程。智能体在提交前核对网页显示的密钥状态。已选择付费密钥或状态不明确时停止。Python 脚本只管理本地记录。已在 macOS Safari 上成功生成一个不使用 API 密钥的片段，其他浏览器仍需验证。
+
+运行 `python3 google-flow/scripts/flow.py usage --days 30 --html` 获取报告路径。本机跨项目日志保存在 `$CODEX_HOME/google-flow/studio-usage.json`，按账号别名和提交时的本地日期汇总。请勿公开日志。达到上限前的成功次数仅供参考。[Studio 操作说明](../google-flow/references/studio.md) · [订阅说明](https://aistudio.google.com/docs/google-ai-plans)
+
 ## 试做一个镜头
 
 > 用 $google-flow 规划一个 3 秒的特写镜头，水滴从蕨叶尖掉落。请核对生成一个结果需要多少点数，在上传或生成前停下。
